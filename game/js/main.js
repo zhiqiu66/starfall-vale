@@ -84,6 +84,7 @@ function frame(now) {
   };
   ctx.save(); ctx.translate(-cam.x, -cam.y);
   drawWorld(ctx, cam, state.t);
+  drawLife(ctx, cam, state.t);
   for (const s of q.shards) {
     if (s.taken) continue;
     const bob = Math.sin(state.t * 2.4 + s.x) * 7;
@@ -115,13 +116,13 @@ function applyShot() {
   const p = state.player, q = state.quest;
   state.t = 12.5;
   if (shot === "start") {
-    p.x = 1180; p.y = 2260; q.carrying = true;
+    p.x = 1150; p.y = 2200; p.cart.x = 1078; p.cart.y = 2152; q.carrying = true;
     say("Deliver a sack of ember-wheat flour to Barleywind Mill.", 999);
   } else if (shot === "map") {
     p.x = 1900; p.y = 1500; q.carrying = true; q.coins = 80;
     state.mapOpen = true;
   } else if (shot === "vehicle") {
-    p.x = 3480; p.y = 860; p.riding = true; p.cartAngle = -0.45; p.dir = 1;
+    p.x = 3470; p.y = 685; p.riding = true; p.cartAngle = -0.45; p.dir = 1;
     q.step = 2; q.carrying = true; q.coins = 120;
     say("Sky-cart engaged. Gullspire Lighthouse ahead.", 999);
   } else if (shot === "quest") {

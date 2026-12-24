@@ -168,15 +168,31 @@ function drawCourier(ctx, p, t) {
   ctx.save(); ctx.translate(p.x, p.y - p.hop);
   ctx.fillStyle = "rgba(0,0,0,.22)";
   ctx.beginPath(); ctx.ellipse(0, p.hop + 4, 24, 8, 0, 0, 7); ctx.fill();
-  if (p.riding) drawCart(ctx, 0, 6, p.cartAngle, t);
-  const lift = p.riding ? 34 : 0;
+  if (p.riding) {
+    // dust trail + speed streaks sell the sky-cart's pace
+    ctx.strokeStyle = "rgba(255,244,214,.65)"; ctx.lineWidth = 4; ctx.lineCap = "round";
+    for (let i = 0; i < 4; i++) {
+      const back = 54 + i * 30, sway = Math.sin(t * 9 + i * 1.9) * 7;
+      ctx.beginPath();
+      ctx.moveTo(-Math.cos(p.cartAngle) * back, 8 - Math.sin(p.cartAngle) * back + sway);
+      ctx.lineTo(-Math.cos(p.cartAngle) * (back + 42), 8 - Math.sin(p.cartAngle) * (back + 42) + sway);
+      ctx.stroke();
+    }
+    drawCart(ctx, 0, 2, p.cartAngle, t);
+  }
+  const lift = p.riding ? 7 : 0;
   ctx.translate(0, -lift - bob);
   ctx.scale(p.dir, 1);
   // legs
   ctx.strokeStyle = "#3a4a6b"; ctx.lineWidth = 9; ctx.lineCap = "round";
-  const swing = Math.sin(p.walkPhase) * 13;
-  ctx.beginPath(); ctx.moveTo(0, -26); ctx.lineTo(swing, -2); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(0, -26); ctx.lineTo(-swing, -2); ctx.stroke();
+  const swing = p.riding ? 0 : Math.sin(p.walkPhase) * 13;
+  if (p.riding) { // seated: knees bent over the cart's edge
+    ctx.beginPath(); ctx.moveTo(-2, -24); ctx.lineTo(16, -16); ctx.lineTo(18, -2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-6, -24); ctx.lineTo(8, -13); ctx.lineTo(9, 0); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.moveTo(0, -26); ctx.lineTo(swing, -2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -26); ctx.lineTo(-swing, -2); ctx.stroke();
+  }
   // cloak + body
   ctx.fillStyle = "#c0392b";
   ctx.beginPath(); ctx.moveTo(-16, -74); ctx.quadraticCurveTo(-30 - swing * 0.4, -34, -18, -14);
@@ -223,9 +239,11 @@ function drawHud(ctx, state) {
   wrapText(ctx, questTitle(q), 42, 80, 432, 23);
   // coins + shards
   const got = q.shards.filter((s) => s.taken).length;
-  ctx.fillStyle = "rgba(16,24,43,.78)"; roundRect(ctx, 22, 128, 250, 42, 14); ctx.fill();
-  ctx.fillStyle = "#ffd97a"; ctx.font = "700 19px system-ui, sans-serif";
-  ctx.fillText(`◉ ${q.coins} coins    ★ ${got}/10 shards`, 42, 156);
+  ctx.font = "700 19px system-ui, sans-serif";
+  const purse = `◉ ${q.coins} coins    ★ ${got}/10 shards`;
+  ctx.fillStyle = "rgba(16,24,43,.78)";
+  roundRect(ctx, 22, 128, ctx.measureText(purse).width + 40, 42, 14); ctx.fill();
+  ctx.fillStyle = "#ffd97a"; ctx.fillText(purse, 42, 156);
   // compass ribbon
   const target = questTarget(q);
   if (target) {
@@ -290,8 +308,17 @@ function drawBigMap(ctx, state) {
   ctx.strokeStyle = "#f2c14e"; ctx.lineWidth = 3; roundRect(ctx, 140, 60, 1000, 600, 24); ctx.stroke();
   const sx = (x) => 180 + (x / WORLD.w) * 920;
   const sy = (y) => 100 + (y / WORLD.h) * 520;
+  // forest wash + river so the map reads as terrain, not a diagram
+  ctx.fillStyle = "rgba(78,154,95,.5)";
+  for (const tr of SCATTER.trees) {
+    ctx.beginPath(); ctx.arc(sx(tr.x), sy(tr.y), 5, 0, 7); ctx.fill();
+  }
+  ctx.strokeStyle = "#4a90c4"; ctx.lineWidth = 9; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.beginPath(); RIVER.forEach((pt, i) => i ? ctx.lineTo(sx(pt.x), sy(pt.y)) : ctx.moveTo(sx(pt.x), sy(pt.y))); ctx.stroke();
   ctx.fillStyle = "#3e7cb1";
   ctx.beginPath(); ctx.ellipse(sx(LAKE.x), sy(LAKE.y), LAKE.rx / WORLD.w * 920, LAKE.ry / WORLD.h * 520, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.font = "italic 600 16px system-ui, sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("Mirror Lake", sx(LAKE.x), sy(LAKE.y) + 5);
   ctx.strokeStyle = "#e3c98f"; ctx.lineWidth = 5; ctx.lineCap = "round";
   for (const [a, b] of ROADS) {
     ctx.beginPath(); ctx.moveTo(sx(landmarkById[a].x), sy(landmarkById[a].y));
@@ -310,6 +337,13 @@ function drawBigMap(ctx, state) {
   ctx.strokeStyle = "#c0392b"; ctx.lineWidth = 3; ctx.stroke();
   ctx.fillStyle = "#f2c14e"; ctx.font = "800 30px system-ui, sans-serif";
   ctx.fillText("MAP OF STARFALL VALE", 640, 96);
-  ctx.fillStyle = "#fff"; ctx.font = "600 18px system-ui, sans-serif";
-  ctx.fillText(questTitle(q) + "   ·   M to close", 640, 640);
+  // compass rose + legend
+  ctx.save(); ctx.translate(1058, 142);
+  ctx.fillStyle = "#f2c14e"; star(ctx, 0, 0, 26);
+  ctx.fillStyle = "#fff"; ctx.font = "800 16px system-ui, sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("N", 0, -36); ctx.restore();
+  ctx.textAlign = "left"; ctx.font = "600 15px system-ui, sans-serif"; ctx.fillStyle = "#e8e2cf";
+  ctx.fillText("★  delivery target      ●  you      —  courier roads", 196, 614);
+  ctx.fillStyle = "#fff"; ctx.font = "600 18px system-ui, sans-serif"; ctx.textAlign = "center";
+  ctx.fillText(questTitle(q) + "   ·   M to close", 700, 640);
 }

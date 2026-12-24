@@ -44,7 +44,17 @@ function buildScatter() {
     const inLake = ((x - LAKE.x) / LAKE.rx) ** 2 + ((y - LAKE.y) / LAKE.ry) ** 2 < 1.15;
     if (inLake) continue;
     const nearGrove = Math.hypot(x - 1350, y - 2450) < 620;
-    if (nearGrove || rnd() < 0.42) trees.push({ x, y, s: 0.75 + rnd() * 0.8, tone: rnd() });
+    // keep canopies off landmarks, name plates and the roads themselves
+    const onLandmark = LANDMARKS.some((l) => Math.hypot(x - l.x, y - l.y) < 215);
+    const onRoad = ROADS.some(([a, b]) => {
+      const A = LANDMARKS.find((l) => l.id === a), B = LANDMARKS.find((l) => l.id === b);
+      const dx = B.x - A.x, dy = B.y - A.y;
+      const u = Math.max(0, Math.min(1, ((x - A.x) * dx + (y - A.y) * dy) / (dx * dx + dy * dy)));
+      return Math.hypot(x - (A.x + u * dx), y - (A.y + u * dy)) < 78;
+    });
+    if (!onLandmark && !onRoad && (nearGrove || rnd() < 0.42)) {
+      trees.push({ x, y, s: 0.75 + rnd() * 0.8, tone: rnd() });
+    }
   }
   for (let i = 0; i < 130; i++) rocks.push({ x: rnd() * WORLD.w, y: rnd() * WORLD.h, s: 0.6 + rnd() });
   for (let i = 0; i < 700; i++) flowers.push({ x: rnd() * WORLD.w, y: rnd() * WORLD.h, c: ["#f6d365", "#f2a7c3", "#ffffff", "#b48ce8"][i % 4] });
