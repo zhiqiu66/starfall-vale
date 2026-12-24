@@ -1,0 +1,7 @@
+html, body { margin: 0; padding: 0; background: #10182b; height: 100%; overflow: hidden; }
+#game { display: block; margin: 0 auto; width: min(100vw, 177.78vh); height: auto; image-rendering: auto; }
+#help {
+  position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%);
+  color: #e8eefc; background: rgba(16, 24, 43, .72); padding: 6px 14px;
+  border-radius: 999px; font: 13px/1.4 system-ui, sans-serif; white-space: nowrap;
+}
